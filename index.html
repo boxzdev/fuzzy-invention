@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Sequencer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #playBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-width: 120px;
+        }
+
+        #clearBtn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .tempo-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f0f0f0;
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+
+        .tempo-control label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        #tempoSlider {
+            width: 150px;
+            cursor: pointer;
+        }
+
+        #tempoValue {
+            font-weight: bold;
+            color: #667eea;
+            min-width: 70px;
+        }
+
+        .sequencer {
+            margin-bottom: 30px;
+            overflow-x: auto;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .sequencer-grid {
+            display: grid;
+            gap: 2px;
+            min-width: max-content;
+        }
+
+        .sequencer-row {
+            display: grid;
+            grid-template-columns: 80px repeat(16, 40px);
+            gap: 2px;
+            align-items: center;
+        }
+
+        .note-label {
+            font-weight: bold;
+            color: #333;
+            text-align: right;
+            padding-right: 10px;
+            font-size: 14px;
+        }
+
+        .step {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .step:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .step.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .step.playing {
+            background: #ffd700;
+            border-color: #ffb700;
+            animation: pulse 0.2s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .piano-keyboard {
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+            padding: 20px;
+            background: #2c3e50;
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .key {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .white-key {
+            width: 50px;
+            height: 200px;
+            background: linear-gradient(to bottom, #ffffff 0%, #f0f0f0 100%);
+            border: 2px solid #333;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.1s ease;
+        }
+
+        .white-key:hover {
+            background: linear-gradient(to bottom, #f0f0f0 0%, #e0e0e0 100%);
+        }
+
+        .white-key.playing {
+            background: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);
+            transform: translateY(2px);
+        }
+
+        .black-key {
+            width: 32px;
+            height: 120px;
+            background: linear-gradient(to bottom, #2c3e50 0%, #1a1a1a 100%);
+            border: 2px solid #000;
+            border-radius: 0 0 6px 6px;
+            position: absolute;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            transition: all 0.1s ease;
+        }
+
+        .black-key:hover {
+            background: linear-gradient(to bottom, #3c4e60 0%, #2a2a2a 100%);
+        }
+
+        .black-key.playing {
+            background: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);
+            transform: translateY(2px);
+        }
+
+        .key-label {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            user-select: none;
+        }
+
+        .black-key .key-label {
+            color: #999;
+            bottom: 5px;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .step-markers {
+            display: grid;
+            grid-template-columns: 80px repeat(16, 40px);
+            gap: 2px;
+            margin-bottom: 10px;
+        }
+
+        .step-number {
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #667eea;
+            padding: 5px;
+        }
+
+        .step-markers > div:first-child {
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 Piano Sequencer</h1>
+        
+        <div class="controls">
+            <button id="playBtn">▶ Play</button>
+            <button id="clearBtn">Clear All</button>
+            <div class="tempo-control">
+                <label for="tempoSlider">Tempo:</label>
+                <input type="range" id="tempoSlider" min="60" max="180" value="120">
+                <span id="tempoValue">120 BPM</span>
+            </div>
+        </div>
+
+        <div class="sequencer">
+            <div class="step-markers" id="stepMarkers"></div>
+            <div class="sequencer-grid" id="sequencerGrid"></div>
+        </div>
+
+        <div class="piano-keyboard" id="pianoKeyboard"></div>
+
+        <div class="info">
+            <p>Click on the grid to add notes to the sequence. Click the keys or grid cells to hear sounds!</p>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Notes configuration - one octave
+        const notes = [
+            { name: 'C4', freq: 261.63, isBlack: false },
+            { name: 'C#4', freq: 277.18, isBlack: true },
+            { name: 'D4', freq: 293.66, isBlack: false },
+            { name: 'D#4', freq: 311.13, isBlack: true },
+            { name: 'E4', freq: 329.63, isBlack: false },
+            { name: 'F4', freq: 349.23, isBlack: false },
+            { name: 'F#4', freq: 369.99, isBlack: true },
+            { name: 'G4', freq: 392.00, isBlack: false },
+            { name: 'G#4', freq: 415.30, isBlack: true },
+            { name: 'A4', freq: 440.00, isBlack: false },
+            { name: 'A#4', freq: 466.16, isBlack: true },
+            { name: 'B4', freq: 493.88, isBlack: false },
+            { name: 'C5', freq: 523.25, isBlack: false }
+        ];
+
+        const steps = 16;
+        let isPlaying = false;
+        let currentStep = 0;
+        let tempo = 120;
+        let intervalId = null;
+
+        // Sequencer data: [note][step] = true/false
+        const sequencerData = {};
+        notes.forEach(note => {
+            sequencerData[note.name] = new Array(steps).fill(false);
+        });
+
+        // Play a note
+        function playNote(frequency, duration = 0.3) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // Create piano keyboard
+        function createPianoKeyboard() {
+            const keyboard = document.getElementById('pianoKeyboard');
+            keyboard.innerHTML = '';
+            
+            let whiteKeyIndex = 0;
+            notes.forEach((note, index) => {
+                const key = document.createElement('div');
+                key.className = 'key';
+                key.dataset.note = note.name;
+                
+                if (note.isBlack) {
+                    key.className += ' black-key';
+                    // Position black keys between white keys
+                    const leftOffset = whiteKeyIndex * 52 - 18;
+                    key.style.left = leftOffset + 'px';
+                } else {
+                    key.className += ' white-key';
+                    const label = document.createElement('div');
+                    label.className = 'key-label';
+                    label.textContent = note.name;
+                    key.appendChild(label);
+                    whiteKeyIndex++;
+                }
+                
+                key.addEventListener('click', () => {
+                    playNote(note.freq);
+                    key.classList.add('playing');
+                    setTimeout(() => key.classList.remove('playing'), 200);
+                });
+                
+                keyboard.appendChild(key);
+            });
+        }
+
+        // Create sequencer grid
+        function createSequencerGrid() {
+            const grid = document.getElementById('sequencerGrid');
+            const markers = document.getElementById('stepMarkers');
+            
+            // Create step markers
+            markers.innerHTML = '<div></div>'; // Empty cell for label column
+            for (let i = 0; i < steps; i++) {
+                const marker = document.createElement('div');
+                marker.className = 'step-number';
+                marker.textContent = i + 1;
+                markers.appendChild(marker);
+            }
+            
+            // Create grid rows
+            notes.slice().reverse().forEach(note => {
+                const row = document.createElement('div');
+                row.className = 'sequencer-row';
+                
+                const label = document.createElement('div');
+                label.className = 'note-label';
+                label.textContent = note.name;
+                row.appendChild(label);
+                
+                for (let i = 0; i < steps; i++) {
+                    const step = document.createElement('div');
+                    step.className = 'step';
+                    step.dataset.note = note.name;
+                    step.dataset.step = i;
+                    
+                    step.addEventListener('click', () => {
+                        sequencerData[note.name][i] = !sequencerData[note.name][i];
+                        step.classList.toggle('active');
+                        playNote(note.freq, 0.2);
+                    });
+                    
+                    row.appendChild(step);
+                }
+                
+                grid.appendChild(row);
+            });
+        }
+
+        // Play sequence
+        function playSequence() {
+            const stepInterval = (60 / tempo) * 1000 / 4; // 16th notes
+            
+            intervalId = setInterval(() => {
+                // Remove playing class from previous step
+                document.querySelectorAll('.step').forEach(step => {
+                    if (parseInt(step.dataset.step) === currentStep) {
+                        step.classList.remove('playing');
+                    }
+                });
+                
+                // Move to next step
+                currentStep = (currentStep + 1) % steps;
+                
+                // Play notes at current step
+                notes.forEach(note => {
+                    if (sequencerData[note.name][currentStep]) {
+                        playNote(note.freq, 0.2);
+                        
+                        // Visual feedback on grid
+                        const stepElement = document.querySelector(
+                            `.step[data-note="${note.name}"][data-step="${currentStep}"]`
+                        );
+                        if (stepElement) {
+                            stepElement.classList.add('playing');
+                        }
+                        
+                        // Visual feedback on keyboard
+                        const keyElement = document.querySelector(
+                            `.key[data-note="${note.name}"]`
+                        );
+                        if (keyElement) {
+                            keyElement.classList.add('playing');
+                            setTimeout(() => keyElement.classList.remove('playing'), 150);
+                        }
+                    }
+                });
+            }, stepInterval);
+        }
+
+        // Stop sequence
+        function stopSequence() {
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            currentStep = 0;
+            document.querySelectorAll('.step.playing').forEach(step => {
+                step.classList.remove('playing');
+            });
+        }
+
+        // Event listeners
+        document.getElementById('playBtn').addEventListener('click', () => {
+            const btn = document.getElementById('playBtn');
+            if (isPlaying) {
+                isPlaying = false;
+                btn.textContent = '▶ Play';
+                stopSequence();
+            } else {
+                isPlaying = true;
+                btn.textContent = '⏸ Pause';
+                playSequence();
+            }
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            if (confirm('Clear all notes?')) {
+                notes.forEach(note => {
+                    sequencerData[note.name].fill(false);
+                });
+                document.querySelectorAll('.step.active').forEach(step => {
+                    step.classList.remove('active');
+                });
+            }
+        });
+
+        document.getElementById('tempoSlider').addEventListener('input', (e) => {
+            tempo = parseInt(e.target.value);
+            document.getElementById('tempoValue').textContent = tempo + ' BPM';
+            
+            if (isPlaying) {
+                stopSequence();
+                playSequence();
+            }
+        });
+
+        // Initialize
+        createPianoKeyboard();
+        createSequencerGrid();
+
+        // Resume audio context on user interaction (required by some browsers)
+        document.addEventListener('click', () => {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
